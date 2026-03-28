@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendamento Pet Shop</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh; font-family: 'Segoe UI', sans-serif;
+            display: flex; align-items: center; 
+            justify-content: flex-start; 
+            padding-left: 8%;
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), 
+                        url('https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1600&q=80');
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+        .form-card {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 40px; border-radius: 25px;
+            width: 100%; max-width: 450px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+        h2 { color: #0984e3; margin-bottom: 25px; font-weight: 800; text-align: center; }
+        .campo { margin-bottom: 15px; }
+        label { display: block; font-size: 11px; font-weight: 700; color: #636e72; text-transform: uppercase; margin-bottom: 5px; }
+        input, select { 
+            width: 100%; padding: 12px; border: 2px solid #f1f2f6; 
+            border-radius: 10px; font-size: 15px; outline: none;
+        }
+        .btn-agendar { 
+            width: 100%; padding: 16px; background: #0984e3; color: white; 
+            border: none; border-radius: 12px; font-size: 17px; font-weight: bold; 
+            cursor: pointer; margin-top: 20px; transition: 0.3s;
+        }
+        .btn-agendar:hover { background: #074b83; transform: scale(1.02); }
+    </style>
+</head>
+<body>
+    <div class="form-card">
+        <h2>🐾 Agendar Horário</h2>
+        
+        <div class="campo"><label>Seu Nome</label><input type="text" id="clienteIn" placeholder="Ex: João Silva"></div>
+        <div class="campo"><label>WhatsApp</label><input type="text" id="contatoIn" placeholder="(00) 00000-0000"></div>
+        <div class="campo"><label>Nome do Pet</label><input type="text" id="petIn" placeholder="Nome do seu amiguinho"></div>
+        
+        <div class="campo">
+            <label>Serviço</label>
+            <select id="servicoIn" onchange="buscarHorarios()">
+                <option value="Banho">Banho (1h)</option>
+                <option value="Tosa">Tosa (1h30)</option>
+                <option value="Combo">Combo (2h)</option>
+            </select>
+        </div>
+
+        <div class="campo">
+            <label>Data</label>
+            <input type="date" id="dataIn" onchange="buscarHorarios()">
+        </div>
+
+        <div class="campo">
+            <label>Horários Livres</label>
+            <select id="horaIn">
+                <option value="">Escolha a data acima...</option>
+            </select>
+        </div>
+
+        <button class="btn-agendar" onclick="agendar()">Confirmar Agendamento</button>
+    </div>
+
+    <script>
+        async function buscarHorarios() {
+            const data = document.getElementById('dataIn').value;
+            const servico = document.getElementById('servicoIn').value;
+            const selectHora = document.getElementById('horaIn');
+
+            if (!data) return;
+            selectHora.innerHTML = '<option>Verificando agenda...</option>';
+
+            const res = await fetch(`/api/horarios-livres?data=${data}&servico=${servico}`);
+            const horarios = await res.json();
+
+            selectHora.innerHTML = '';
+            if (horarios.length === 0) {
+                selectHora.innerHTML = '<option value="">Sem horários disponíveis para este dia</option>';
+            } else {
+                horarios.forEach(h => {
+                    selectHora.innerHTML += `<option value="${h}">${h}</option>`;
+                });
+            }
+        }
+
+        async function agendar() {
+            const dados = {
+                cliente: document.getElementById('clienteIn').value.trim(),
+                contato: document.getElementById('contatoIn').value.trim(),
+                pet: document.getElementById('petIn').value.trim(),
+                servico: document.getElementById('servicoIn').value,
+                data: document.getElementById('dataIn').value,
+                hora: document.getElementById('horaIn').value
+            };
+
+            if (!dados.cliente || !dados.pet || !dados.hora) {
+                alert("⚠️ Preencha todos os campos e selecione um horário!");
+                return;
+            }
+
+            const res = await fetch('/api/agendar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (res.ok) {
+                alert("✅ Agendamento realizado com sucesso!");
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

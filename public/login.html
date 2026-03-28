@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Administrativo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            height: 100vh; font-family: 'Segoe UI', sans-serif;
+            display: flex; align-items: center; 
+            justify-content: flex-start; /* Fixa à esquerda */
+            padding-left: 8%; /* Recuo da borda esquerda */
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+                        url('https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1600&q=80');
+            background-size: cover; background-position: center;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 45px; border-radius: 20px;
+            width: 100%; max-width: 380px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            text-align: center; backdrop-filter: blur(10px);
+        }
+        h2 { color: #2d3436; margin-bottom: 30px; font-weight: 800; font-size: 26px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; font-size: 11px; font-weight: 700; color: #636e72; text-transform: uppercase; margin-bottom: 8px; }
+        input { 
+            width: 100%; padding: 14px; border: 2px solid #f1f2f6; 
+            border-radius: 12px; font-size: 16px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: #0984e3; background: #fff; }
+        button { 
+            width: 100%; padding: 16px; background: #0984e3; color: white; 
+            border: none; border-radius: 12px; cursor: pointer; 
+            font-weight: bold; font-size: 16px; margin-top: 10px; transition: 0.3s;
+        }
+        button:hover { background: #074b83; transform: scale(1.02); }
+        #mensagem-erro { color: #d63031; margin-top: 20px; font-size: 14px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>🐾 Login Gestor</h2>
+        <div class="input-group">
+            <label>Usuário</label>
+            <input type="text" id="userInput" placeholder="Digite seu usuário">
+        </div>
+        <div class="input-group">
+            <label>Senha</label>
+            <input type="password" id="passInput" placeholder="••••••••">
+        </div>
+        <button onclick="realizarLogin()">Entrar</button>
+        <div id="mensagem-erro"></div>
+    </div>
+
+    <script>
+        async function realizarLogin() {
+            const user = document.getElementById('userInput').value.trim();
+            const pass = document.getElementById('passInput').value.trim();
+            if (!user || !pass) { document.getElementById('mensagem-erro').innerText = "⚠️ Preencha os campos!"; return; }
+            
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user, pass, tipo: 'gestor' })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) window.location.href = data.redirect;
+            else document.getElementById('mensagem-erro').innerText = "❌ Acesso Negado";
+        }
+    </script>
+</body>
+</html>

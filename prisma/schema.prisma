@@ -1,0 +1,27 @@
+// Este é o seu arquivo de configuração do Banco de Dados
+// Localização: pasta_do_projeto/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Mudamos de "sqlite" para "postgresql" para funcionar no Railway/Nuvem
+  provider = "postgresql"
+  
+  // O link real do banco será lido automaticamente do seu painel do Railway
+  url      = env("DATABASE_URL")
+}
+
+model Agendamento {
+  id        Int      @id @default(autoincrement())
+  cliente   String
+  contato   String
+  pet       String
+  porte     String   @default("Padrao")
+  servico   String
+  duracao   Int      // Importante: armazena os 60, 90 ou 120 min para o cálculo de conflitos
+  data      DateTime
+  hora      String
+  status    String   @default("pendente")
+}

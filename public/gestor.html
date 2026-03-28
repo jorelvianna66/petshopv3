@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle - Pet Shop</title>
+    <style>
+        :root { --primary: #0984e3; --bg: #f0f2f5; --success: #00b894; --danger: #d63031; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg); 
+            padding: 30px; 
+            color: #2d3436;
+        }
+
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            max-width: 1100px; 
+            margin: 0 auto 30px auto; 
+        }
+
+        h2 { color: var(--primary); font-weight: 800; font-size: 28px; }
+
+        .btn-refresh { 
+            padding: 10px 20px; 
+            background: white; 
+            color: var(--primary); 
+            border: 2px solid var(--primary); 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            transition: 0.3s;
+        }
+        .btn-refresh:hover { background: var(--primary); color: white; }
+
+        .container { 
+            max-width: 1100px; 
+            margin: auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 16px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        
+        th { 
+            background: #f8f9fa; 
+            color: #636e72; 
+            text-transform: uppercase; 
+            font-size: 11px; 
+            letter-spacing: 1px; 
+        }
+
+        tr:nth-child(even) { background-color: #fafafa; }
+        tr:hover { background-color: #f1f7ff; }
+
+        .status-badge { 
+            padding: 5px 12px; 
+            border-radius: 20px; 
+            font-size: 11px; 
+            font-weight: bold; 
+            text-transform: uppercase;
+        }
+        .status-pendente { background: #ffeaa7; color: #d35400; }
+        .status-finalizado { background: #55efc4; color: #00b894; }
+
+        .btn-acao { 
+            padding: 8px 12px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 13px; 
+            transition: 0.2s;
+            margin-right: 5px;
+        }
+        .btn-check { background: var(--success); color: white; }
+        .btn-del { background: #fab1a0; color: #d63031; }
+        .btn-acao:hover { opacity: 0.8; transform: translateY(-1px); }
+
+        .whatsapp-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .whatsapp-link:hover { text-decoration: underline; }
+
+        .info-pet { font-weight: bold; color: #2d3436; }
+        .info-porte { font-size: 11px; color: #b2bec3; background: #eee; padding: 2px 6px; border-radius: 4px; }
+
+        .finalizado { opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>📋 Painel de Agendamentos</h2>
+    <button class="btn-refresh" onclick="carregarAgendamentos()">🔄 Sincronizar</button>
+</div>
+
+<div class="container">
+    <table>
+        <thead>
+            <tr>
+                <th>Data e Horário</th>
+                <th>Pet / Porte</th>
+                <th>Serviço</th>
+                <th>Cliente / Contato</th>
+                <th>Status</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabela-corpo">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    async function carregarAgendamentos() {
+        try {
+            const resposta = await fetch('/api/agendamentos');
+            const agendamentos = await resposta.json();
+            const corpo = document.getElementById('tabela-corpo');
+            corpo.innerHTML = '';
+
+            agendamentos.forEach(a => {
+                // CORREÇÃO DA DATA: Força a leitura UTC para não voltar um dia
+                const dataObj = new Date(a.data);
+                const dataFormatada = dataObj.getUTCDate().toString().padStart(2, '0') + '/' + 
+                                     (dataObj.getUTCMonth() + 1).toString().padStart(2, '0');
+
+                const isFinalizado = a.status === 'finalizado';
+                
+                // Cálculo simples para mostrar quando o serviço deve acabar
+                const [h, m] = a.hora.split(':').map(Number);
+                const totalMinutos = h * 60 + m + a.duracao;
+                const horaFim = Math.floor(totalMinutos / 60).toString().padStart(2, '0') + ':' + 
+                               (totalMinutos % 60).toString().padStart(2, '0');
+
+                corpo.innerHTML += `
+                    <tr class="${isFinalizado ? 'finalizado' : ''}">
+                        <td>
+                            <strong>${dataFormatada}</strong><br>
+                            <small>${a.hora} - ${horaFim}</small>
+                        </td>
+                        <td>
+                            <span class="info-pet">${a.pet}</span> <br>
+                            <span class="info-porte">${a.porte}</span>
+                        </td>
+                        <td>
+                            ${a.servico}<br>
+                            <small style="color: #636e72">${a.duracao} min</small>
+                        </td>
+                        <td>
+                            ${a.cliente}<br>
+                            <a href="https://wa.me/55${a.contato.replace(/\D/g,'')}" target="_blank" class="whatsapp-link">
+                                📱 WhatsApp
+                            </a>
+                        </td>
+                        <td>
+                            <span class="status-badge ${isFinalizado ? 'status-finalizado' : 'status-pendente'}">
+                                ${a.status}
+                            </span>
+                        </td>
+                        <td>
+                            ${!isFinalizado ? 
+                                `<button class="btn-acao btn-check" onclick="finalizar(${a.id})" title="Finalizar">✔</button>` : 
+                                ''
+                            }
+                            <button class="btn-acao btn-del" onclick="excluir(${a.id})" title="Excluir">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (erro) {
+            console.error("Erro ao carregar:", erro);
+        }
+    }
+
+    async function finalizar(id) {
+        if(!confirm("Deseja marcar este serviço como concluído?")) return;
+        await fetch(`/api/agendamentos/${id}/finalizar`, { method: 'PUT' });
+        carregarAgendamentos();
+    }
+
+    async function excluir(id) {
+        if(!confirm("Tem certeza que deseja apagar este registro permanentemente?")) return;
+        await fetch(`/api/agendamentos/${id}`, { method: 'DELETE' });
+        carregarAgendamentos();
+    }
+
+    // Carrega ao abrir a página
+    carregarAgendamentos();
+</script>
+
+</body>
+</html>
